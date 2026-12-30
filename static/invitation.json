@@ -1,0 +1,72 @@
+{
+  "_note": "SAMPLE details. Replace everything here before sharing the invitation. See README.md.",
+  "baby": {
+    "name": "Aaradhya",
+    "photo": "/photos/baby.webp",
+    "photoFocus": "50% 20%"
+  },
+  "event": {
+    "date": "2027-02-20",
+    "startTime": "16:00",
+    "endTime": "",
+    "utcOffset": "+05:30"
+  },
+  "venue": {
+    "name": "The Kingsbury",
+    "address": "Colombo, Sri Lanka",
+    "photo": "/photos/venue.webp",
+    "photoFocus": "30% 50%",
+    "mapsUrl": ""
+  },
+  "months": [
+    {
+      "photo": "/photos/month-01.webp",
+      "focus": "50% 42%"
+    },
+    {
+      "photo": "/photos/month-02.webp",
+      "focus": "55% 38%"
+    },
+    {
+      "photo": "/photos/month-03.webp",
+      "focus": "50% 46%"
+    },
+    {
+      "photo": "/photos/month-04.webp",
+      "focus": "50% 38%"
+    },
+    {
+      "photo": "/photos/month-05.webp",
+      "focus": "50% 43%"
+    },
+    {
+      "photo": "/photos/month-06.webp",
+      "focus": "42% 45%"
+    },
+    {
+      "photo": "/photos/month-07.webp",
+      "focus": "50% 25%"
+    },
+    {
+      "photo": "/photos/month-08.webp",
+      "focus": "50% 35%"
+    },
+    {
+      "photo": "/photos/month-09.webp",
+      "focus": "50% 48%"
+    },
+    {
+      "photo": "/photos/month-10.webp",
+      "focus": "50% 40%"
+    }
+  ],
+  "guestFallback": "Guest",
+  "rsvp": {
+    "endpoint": "/api/rsvp",
+    "maxGuests": 10
+  },
+  "music": {
+    "file": "",
+    "volume": 0.5
+  }
+}

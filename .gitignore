@@ -1,0 +1,13 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+data/
+
+# Files from the previous project: kept on this computer, never published
+/public/
+/metadata.json
