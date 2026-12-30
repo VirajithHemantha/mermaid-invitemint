@@ -10,12 +10,19 @@
   <meta property="og:description" content="Join us for a magical celebration filled with love, laughter and ocean treasures." />
   <link rel="icon" type="image/webp" href="/art/icon.webp" />
   <link rel="preload" as="fetch" href="/invitation.json" crossorigin />
-  <link rel="preload" as="image" href="/art/kingdom.webp" fetchpriority="high" />
-  <link rel="preload" as="image" href="/art/arch.webp" />
-  <link rel="preload" as="image" href="/art/treasure-closed.webp" fetchpriority="high" />
+  <link rel="preload" as="image" href="/art/s/kingdom.webp" media="(max-width: 600px)" />
+  <link rel="preload" as="image" href="/art/s/treasure-closed.webp" media="(max-width: 600px)" />
+  <link rel="preload" as="image" href="/art/kingdom.webp" media="(min-width: 600.1px)" />
+  <link rel="preload" as="image" href="/art/treasure-closed.webp" media="(min-width: 600.1px)" />
+  <style>
+    /* shown at once, before anything has loaded; the opening starts from the same light */
+    .boot { position: fixed; inset: 0; background: radial-gradient(circle at 50% 30%, #f3fbf8, #c4ecec 45%, #7fcfd6); }
+    .boot::after { content: ''; position: absolute; left: 50%; top: 46%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 0 12%, #fff7ef 34%, #fbe3ec 62%, #dccdf6 86%, #cfe9f4); box-shadow: 0 0 26px #fff; animation: boot 1.6s ease-in-out infinite alternate; }
+    @keyframes boot { from { transform: scale(.86); opacity: .7 } }
+  </style>
 </head>
 <body>
-  <div id="root"></div>
+  <div id="root"><div class="boot"></div></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

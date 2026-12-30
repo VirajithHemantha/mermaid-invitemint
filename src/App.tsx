@@ -22,7 +22,19 @@ export default function App({ c }: { c: Config }) {
     if (c.baby.name) document.title = `${c.baby.name} Is Turning ONE!`;
   }, [c]);
 
-  useEffect(() => { painted('.opening img', 8000).then(preloadRest); }, []);
+  // The opening comes first. The sections behind it are then built one at a time, so no phone has to stop and think.
+  const [built, setBuilt] = useState(0);
+  const rest = [
+    <Invitation key="i" guest={guest.name} />, <Journey key="j" c={c} />, <Countdown key="c" c={c} />, <Details key="d" c={c} />, <Venue key="v" c={c} />,
+    <Rsvp key="r" c={c} guest={guest.personal ? guest.name : ''} chime={() => audio.chime()} />, <Footer key="f" c={c} />,
+  ];
+  useEffect(() => {
+    let id = 0, n = 0;
+    const next = () => { setBuilt(++n); if (n < rest.length) id = window.setTimeout(next, 260); else id = window.setTimeout(() => { audio.prepare(); preloadRest(); }, 100); };
+    painted('.opening img', 5000).then(() => { id = window.setTimeout(next, 300); });
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('locked', phase !== 'open');
@@ -34,8 +46,7 @@ export default function App({ c }: { c: Config }) {
         .from(q('.hero-line'), { autoAlpha: 0, y: -24, duration: 1.2, ease: 'power2.out', clearProps: 'all' }, 3.4)
         .from(q('.hero-one'), { autoAlpha: 0, scale: 0.2, rotation: 24, transformOrigin: '50% 100%', duration: 1.4, ease: 'elastic.out(1, .65)', clearProps: 'all' }, 3.7)
         .from(q('.hero h1'), { autoAlpha: 0, scale: 0.7, y: 30, duration: 1.2, ease: 'back.out(1.5)', clearProps: 'all' }, 3.6)
-        .from(q('.turning, .hero-date'), { autoAlpha: 0, y: 26, duration: 1, stagger: 0.22, ease: 'power2.out', clearProps: 'all' }, 4)
-        .from(q('.hero-sea'), { autoAlpha: 0, duration: 1.4, clearProps: 'all' }, 3.2);
+        .from(q('.turning, .hero-date'), { autoAlpha: 0, y: 26, duration: 1, stagger: 0.22, ease: 'power2.out', clearProps: 'all' }, 4);
     }
     if (phase === 'open') { main.current?.focus({ preventScroll: true }); ScrollTrigger.refresh(); }
   }, [phase]);
@@ -52,16 +63,10 @@ export default function App({ c }: { c: Config }) {
 
   return (
     <>
-      <Stage open={phase !== 'closed'} />
-      <main ref={main} tabIndex={-1} inert={phase !== 'open'}>
-        <Hero c={c} />
-        <Invitation guest={guest.name} />
-        <Journey c={c} />
-        <Countdown c={c} />
-        <Details c={c} />
-        <Venue c={c} />
-        <Rsvp c={c} guest={guest.personal ? guest.name : ''} chime={() => audio.chime()} />
-        <Footer c={c} />
+      <Stage open={phase !== 'closed'} live={phase === 'open'} />
+      <main ref={main} className={phase === 'open' ? '' : 'hush'} tabIndex={-1} inert={phase !== 'open'}>
+        <Hero c={c} live={phase === 'open'} />
+        {rest.slice(0, phase === 'closed' ? built : rest.length)}
       </main>
       {phase !== 'open' && <Opening name={c.baby.name} onTap={() => { audio.start(); setMusic(true); }} onReveal={() => setPhase('revealed')} onDone={() => setPhase('open')} chime={(...a) => audio.chime(...a)} />}
       {phase === 'open' && (

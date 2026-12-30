@@ -1,5 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, type CSSProperties, type Ref, type SyntheticEvent } from 'react';
 import data from '../art-sizes.json';
+import { art } from '../art';
 import { clamp, gsap, rand, reduced } from '../motion';
 import { PAD, Warp } from '../warp';
 
@@ -11,9 +12,9 @@ type Box = { className?: string; style?: CSSProperties };
 const melt = (e: SyntheticEvent<HTMLImageElement>) => { if (!reduced) e.currentTarget.animate([{ opacity: 0 }, {}], { duration: 500, easing: 'ease-out' }); };
 
 /** Decorative still sprite with intrinsic size (no layout shift). */
-export function Art({ n, className = '', style, eager }: Box & { n: string; eager?: boolean }) {
+export function Art({ n, className = '', style, eager, first }: Box & { n: string; eager?: boolean; first?: boolean }) {
   const [w, h] = sizes[n];
-  return <img src={`/art/${n}.webp`} width={w} height={h} alt="" aria-hidden="true" draggable={false} loading={eager ? 'eager' : 'lazy'} onLoad={eager ? undefined : melt} decoding="async" className={className} style={style} />;
+  return <img src={art(n)} fetchPriority={first ? 'high' : 'low'} width={w} height={h} alt="" aria-hidden="true" draggable={false} loading={eager ? 'eager' : 'lazy'} onLoad={eager ? undefined : melt} decoding="async" className={className} style={style} />;
 }
 
 /** A sprite whose body moves by itself: fins, tails, tentacles, seaweed. */
@@ -173,7 +174,7 @@ export function Crab({ n, size, from, to, bottom }: { n: string; size: number; f
 
 /** A photo inside one of the painted frames; the photo is cut to the frame's real opening. */
 export function Frame({ n, src, focus, alt, eager, empty, friend }: { n: string; src: string; focus?: string; alt: string; eager?: boolean; empty: string; friend?: string }) {
-  const [x, y, w, h] = holes[n], m = `url(/art/${n}-hole.webp) center/100% 100% no-repeat`;
+  const [x, y, w, h] = holes[n], m = `url(${art(`${n}-hole`)}) center/100% 100% no-repeat`;
   return (
     <span className="frame">
       <span className="photo" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, mask: m, WebkitMask: m }}>

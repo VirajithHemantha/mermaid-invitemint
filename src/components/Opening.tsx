@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { burst, clamp, gsap, rand, reduced } from '../motion';
+import { art } from '../art';
 import { painted } from '../preload';
 import { Art, Float, Roam, Swimmer, type Puppet } from './Art';
 import { Light } from './Light';
@@ -71,7 +72,7 @@ export function Opening({ name, onTap, onReveal, onDone, chime }: { name: string
     };
     // wait for the pictures that open the scene, but never keep a slow connection waiting for long
     const imgs = [...el.querySelectorAll<HTMLImageElement>('.o-arch img, .k-closed, .o-label img')].map((i) => i.decode().catch(() => {}));
-    const bg = new Image(); bg.src = '/art/kingdom.webp';
+    const bg = new Image(); bg.src = art('kingdom');
     const slow = new Promise((r) => setTimeout(r, 3000));
     Promise.race([Promise.all([...imgs, bg.decode().catch(() => {}), document.fonts.ready]), slow]).then(start);
     return () => { gone = true; idle.current?.kill(); tl.current?.kill(); ctx.revert(); };
@@ -81,9 +82,10 @@ export function Opening({ name, onTap, onReveal, onDone, chime }: { name: string
   useEffect(() => {
     if (reduced) return;
     const orbs = [...root.current!.querySelectorAll<HTMLElement>('.orb')], spot = root.current!.querySelector<HTMLElement>('.shell-spot')!, shell = spot.querySelector('.shell')!;
-    let a = 0, next = 6;
+    let a = 0, next = 6, W = spot.offsetWidth;
+    const size = () => { W = spot.offsetWidth; };
     const spin = (t: number, ms: number) => {
-      const o = orbit.current, W = spot.offsetWidth; a += Math.min(ms, 50) * 0.001 * o.speed;
+      const o = orbit.current; a += Math.min(ms, 50) * 0.001 * o.speed;
       orbs.forEach((el, i) => {
         const p = a + (i / orbs.length) * Math.PI * 2, z = Math.sin(p), k = 1 + 0.1 * Math.sin(i * 2.4 + a * 1.7);
         el.style.transform = `translate(${W * (0.5 + Math.cos(p) * 0.56 * k * o.r)}px, ${W * (0.56 + z * 0.13 * o.r + Math.sin(i * 1.9 + a) * 0.07)}px) scale(${0.75 + z * 0.35})`;
@@ -91,8 +93,8 @@ export function Opening({ name, onTap, onReveal, onDone, chime }: { name: string
       });
       if (t > next && o.speed < 1) { next = t + rand(2.2, 4.5); const r = shell.getBoundingClientRect(); burst(r.left + r.width * rand(0.12, 0.88), r.top + r.height * 0.74, { bubbles: Math.round(rand(2, 4)), power: 0.12, spread: 10 }); }
     };
-    gsap.ticker.add(spin);
-    return () => gsap.ticker.remove(spin);
+    gsap.ticker.add(spin); addEventListener('resize', size);
+    return () => { gsap.ticker.remove(spin); removeEventListener('resize', size); };
   }, []);
 
   // Camera parallax: near layers answer the finger or pointer more than far ones.
@@ -141,8 +143,8 @@ export function Opening({ name, onTap, onReveal, onDone, chime }: { name: string
       if (++n % 3 === 0 && (front || o.y > b.top) && +g('opacity') > 0.5) { const r = m.getBoundingClientRect(); burst(r.left + r.width * (front ? 0.2 : 0.8), r.top + r.height * 0.5, { dust: 2, power: 0.12, spread: 12 }); }
     };
     // the window into the birthday page, always hidden behind the ring's edge
-    const win = { r: R0 };
-    const look = () => { world.style.setProperty('--hr', `${win.r.toFixed(1)}px`); gsap.set(ring, { scale: win.r / RING / ring.offsetWidth }); };
+    const win = { r: R0 }, ringW = ring.offsetWidth;
+    const look = () => { world.style.setProperty('--hr', `${win.r.toFixed(1)}px`); gsap.set(ring, { scale: win.r / RING / ringW }); };
     world.style.setProperty('--hx', `${cx}px`); world.style.setProperty('--hy', `${cy}px`);
     gsap.set(ring, { xPercent: -50, yPercent: -50, x: cx, y: cy }); look();
     const spray = (v: Parameters<typeof burst>[2]) => burst(sx, py, { spread: b.width * 0.22, ...v });
@@ -233,7 +235,7 @@ export function Opening({ name, onTap, onReveal, onDone, chime }: { name: string
             {Array.from({ length: 9 }, (_, i) => <span key={i} className={`orb ${i % 3 ? '' : 'pl'}`} aria-hidden="true" />)}
             <button className="shell" onClick={open} aria-label="Discover the magic: touch the enchanted shell" disabled={tapped}>
               <span className="k-lid">
-                <Art n="treasure-closed" eager className="k-edge" /><Art n="treasure-closed" eager className="k-closed" />
+                <Art n="treasure-closed" eager className="k-edge" /><Art n="treasure-closed" eager first className="k-closed" />
                 <span className="k-sheen"><i /><Art n="fx-caustic" eager /></span>
               </span>
               <Art n="treasure-open" eager className="k-open" />
@@ -252,12 +254,12 @@ export function Opening({ name, onTap, onReveal, onDone, chime }: { name: string
         </h1>
 
         {/* close to the camera */}
-        <div className="depth" style={depth(16, 5)}><div className="o-arch"><Art n="arch" eager /></div></div>
+        <div className="depth" style={depth(16, 5)}><div className="o-arch"><Art n="arch" eager first /></div></div>
         <div className="depth" style={depth(22, 7)}>
           <div className="o-coral l"><Art n="corner2_l" eager className="sway" /></div><div className="o-coral r"><Art n="corner2_r" eager className="sway s2" /></div>
         </div>
         <div className="depth" style={depth(40, 8)}><i className="o-blur a" /><i className="o-blur b" /><i className="o-blur c" /></div>
-        <div className="o-label"><Art n="banner" eager /><p><b>Discover the Magic</b><span>Touch the enchanted shell</span></p></div>
+        <div className="o-label"><Art n="banner" eager first /><p><b>Discover the Magic</b><span>Touch the enchanted shell</span></p></div>
       </div>
 
       <div className="pearl" aria-hidden="true"><div className="pearl-in">

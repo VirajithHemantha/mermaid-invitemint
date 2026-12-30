@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { reduced } from '../motion';
+import { reduced, tune } from '../motion';
 
 const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 /** Sun rays from the surface and rippling caustics, as one soft see-through layer of light. */
@@ -29,28 +29,36 @@ export function Light() {
   useEffect(() => {
     const cv = ref.current!, gl = cv.getContext('webgl', { premultipliedAlpha: true, antialias: false, alpha: true, powerPreference: 'low-power' });
     if (!gl) { cv.classList.add('no-gl'); return; }
-    let raf = 0, last = 0, prog: WebGLProgram, U: (WebGLUniformLocation | null)[] = [];
+    let raf = 0, last = 0, ready = false, prog: WebGLProgram, U: (WebGLUniformLocation | null)[] = [];
+    const para = gl.getExtension('KHR_parallel_shader_compile');
+    // the driver compiles in the background; asking for the result too early would freeze the page
     const build = () => {
+      ready = false;
       prog = gl.createProgram()!;
       for (const [k, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) { const sh = gl.createShader(k)!; gl.shaderSource(sh, src); gl.compileShader(sh); gl.attachShader(prog, sh); }
       gl.linkProgram(prog);
+    };
+    const finish = () => {
+      if (para && !gl.getProgramParameter(prog, para.COMPLETION_STATUS_KHR)) return false;
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { cv.classList.add('no-gl'); return false; }
       gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, 'p'); gl.vertexAttribPointer(gl.getAttribLocation(prog, 'p'), 2, gl.FLOAT, false, 0, 0);
       U = ['r', 't', 's'].map((n) => gl.getUniformLocation(prog, n));
-      return true;
+      return (ready = true);
     };
-    if (!build()) return;
-    const size = () => { const k = Math.min(0.5, 420 / cv.clientWidth); cv.width = cv.clientWidth * k; cv.height = cv.clientHeight * k; gl.viewport(0, 0, cv.width, cv.height); };
+    build();
+    const size = () => { const k = Math.min(tune.lite ? 0.3 : 0.5, 420 / cv.clientWidth); cv.width = cv.clientWidth * k; cv.height = cv.clientHeight * k; gl.viewport(0, 0, cv.width, cv.height); };
     const draw = (now: number) => {
-      if (!reduced) raf = requestAnimationFrame(draw);
-      if (now - last < 32 && !reduced) return; last = now;
+      if (!reduced || !ready) raf = requestAnimationFrame(draw);
+      if (cv.classList.contains('no-gl')) { cancelAnimationFrame(raf); return; }
+      if (!ready && !finish()) return;
+      if (now - last < (tune.lite ? 60 : 32) && !reduced) return; last = now;
       gl.uniform2f(U[0], cv.width, cv.height); gl.uniform1f(U[1], (now / 1000) % 3600); gl.uniform1f(U[2], scrollY / innerHeight);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     const vis = () => { cancelAnimationFrame(raf); if (!document.hidden) raf = requestAnimationFrame(draw); };
-    const lost = (e: Event) => { e.preventDefault(); cancelAnimationFrame(raf); }, back = () => { if (build()) { size(); vis(); } };
+    const lost = (e: Event) => { e.preventDefault(); cancelAnimationFrame(raf); }, back = () => { build(); size(); vis(); };
     const re = () => { size(); if (reduced) vis(); };
     size(); vis();
     addEventListener('resize', re); document.addEventListener('visibilitychange', vis);

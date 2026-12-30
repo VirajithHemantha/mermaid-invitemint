@@ -158,7 +158,7 @@ h2, .hero-line, .turning, .hero-date, .ty-text { -webkit-text-stroke: .2em var(-
 .o-label { position: absolute; z-index: 9; left: 50%; bottom: var(--safe); width: var(--l); margin-left: calc(var(--l) / -2); pointer-events: none; }
 .o-label img { width: 100%; filter: drop-shadow(0 5px 9px #0a4c6359); }
 .o-label p { position: absolute; left: 12%; right: 12%; top: 29%; height: 42%; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #60346f; font-family: 'Cormorant Garamond', serif; line-height: 1.05; }
-.o-label b { font-size: calc(var(--l) * .069); font-weight: 700; font-style: italic; letter-spacing: .01em; }
+.o-label b { font-size: calc(var(--l) * .069); font-weight: 600; font-style: italic; letter-spacing: .01em; }
 .o-label span { font-size: max(13px, calc(var(--l) * .043)); font-weight: 600; letter-spacing: .03em; }
 /* the pearl and the portal */
 .pearl { position: absolute; z-index: 4; left: 0; top: 0; width: 330px; visibility: hidden; pointer-events: none; }
@@ -175,6 +175,23 @@ h2, .hero-line, .turning, .hero-date, .ty-text { -webkit-text-stroke: .2em var(-
 .o-light, .o-veil { position: absolute; inset: 0; z-index: 9; visibility: hidden; opacity: 0; pointer-events: none; }
 .o-light { background: radial-gradient(circle, #fffaf000 20%, #ffeeda99 50%, #f9cfe2b3 72%, #cdbdf7b3); }
 .o-veil { background: radial-gradient(circle at 50% 30%, #f3fbf8, #c4ecec 45%, #7fcfd6); }
+
+/* set every frame, so they must not restyle everything inside */
+@property --hr { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --hx { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --hy { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.o-world { contain: strict; }
+.pearl, .portal, .k-burst, .k-wave, .rb, .k-lid { will-change: transform, opacity; }
+/* the page behind the opening holds still until it is seen */
+.hush *, .hush ::before, .hush ::after { animation-play-state: paused !important; }
+.stage > .light, .stage > .bubbles, .sealife, .hero-sea { animation: arrive 1.2s ease-out backwards; }
+@keyframes arrive { from { opacity: 0 } }
+/* phones that cannot keep up (see `tune` in motion.ts) */
+.lite .k-sheen, .lite .o-blur, .lite .k-ripple { display: none; }
+@media (max-width: 600px) {
+  .k-sheen { -webkit-mask-image: url(/art/s/treasure-closed.webp); mask-image: url(/art/s/treasure-closed.webp); }
+  .cs-bubbles i, .rise i, .zz i { background-image: url(/art/s/b2.webp) !important; }
+}
 
 /* ---------- sections ---------- */
 .sec { position: relative; padding: clamp(64px, 11vh, 120px) 0; text-align: center; }
@@ -230,6 +247,7 @@ h2, .hero-line, .turning, .hero-date, .ty-text { -webkit-text-stroke: .2em var(-
 .head { position: relative; z-index: 2; padding: 0 14vw; }
 .months { list-style: none; padding: 0; position: relative; width: min(96vw, 740px); margin: 30px auto 0; }
 .trail { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.tr-win { position: absolute; inset: 0; overflow: hidden; will-change: transform; } .tr-win > svg { will-change: transform; }
 .trail svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .guide { --g: clamp(84px, 24vw, 148px); width: var(--g); margin: calc(var(--g) * -.5) 0 0 calc(var(--g) * -.5); z-index: 3; }
 .month { position: relative; z-index: 1; width: 63%; margin-top: -8%; }

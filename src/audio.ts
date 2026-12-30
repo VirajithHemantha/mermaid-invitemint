@@ -41,6 +41,14 @@ export class OceanAudio {
     });
   }
 
+  private noise?: Float32Array<ArrayBuffer>[];
+  /** Works out the reverb and the waves ahead of time, so the first tap answers at once. */
+  prepare() {
+    if (this.noise) return;
+    const len = 124800, fade = () => Float32Array.from({ length: len }, (_, i) => { const k = 1 - i / len; return (Math.random() * 2 - 1) * k * k * k; });
+    this.noise = [fade(), fade(), Float32Array.from({ length: 240000 }, () => Math.random() * 2 - 1)];
+  }
+
   /** Must be called from a tap. */
   private init() {
     if (this.ctx) return;
@@ -49,15 +57,14 @@ export class OceanAudio {
     this.music = ctx.createGain(); this.music.gain.value = 0; this.music.connect(out);
     this.fx = ctx.createGain(); this.fx.gain.value = 0.55; this.fx.connect(out);
     // airy reverb from decaying noise
-    const len = ctx.sampleRate * 2.6, buf = ctx.createBuffer(2, len, ctx.sampleRate);
-    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3; }
+    this.prepare(); const [left, right, waves] = this.noise!;
+    const buf = ctx.createBuffer(2, left.length, ctx.sampleRate); buf.copyToChannel(left, 0); buf.copyToChannel(right, 1);
     const rev = ctx.createConvolver(); rev.buffer = buf;
     this.send = ctx.createGain(); this.send.gain.value = 0.28;
     this.send.connect(rev); rev.connect(this.music);
     // far-away waves: very quiet filtered noise that swells about every eleven seconds
     const sea = ctx.createBufferSource(), low = ctx.createBiquadFilter(), hush = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
-    const n = ctx.createBuffer(1, ctx.sampleRate * 5, ctx.sampleRate), nd = n.getChannelData(0);
-    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const n = ctx.createBuffer(1, waves.length, ctx.sampleRate); n.copyToChannel(waves, 0);
     sea.buffer = n; sea.loop = true; low.type = 'lowpass'; low.frequency.value = 480; hush.gain.value = 0.018; lfo.frequency.value = 0.09; depth.gain.value = 0.012;
     lfo.connect(depth); depth.connect(hush.gain); sea.connect(low); low.connect(hush); hush.connect(this.music);
     if (!this.file) { sea.start(); lfo.start(); }

@@ -36,6 +36,7 @@ Leave a value as `""` if you don't know it yet; the page shows a marked gap such
 ## Folders
 
 - `static/` is what gets published.
+- Phones load lighter pictures from `static/art/s/`. After changing anything in `static/art/`, run `python tools/phone_art.py`.
 - `public/mermaid/` holds the original art sheets. It is **not** published.
 - `tools/build_art.py` cuts the sheets into the sprites in `static/art/`. It also rewrites the **sample** pictures `baby.webp` and `month-01` to `month-10` in `static/photos/`, so save the family's photos under other names.
 - `src/warp.ts` makes the fins, tails, tentacles and seaweed move.

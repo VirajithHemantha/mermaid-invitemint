@@ -29,21 +29,29 @@ export function Journey({ c }: { c: Config }) {
   // The current threads through the open side of every photo, so nothing ever crosses a face.
   useEffect(() => {
     const el = list.current!;
+    let was = '';
     const measure = () => {
       const W = el.clientWidth, H = el.clientHeight;
+      if (was === `${W},${H}`) return; was = `${W},${H}`;
       const pts = [...el.querySelectorAll<HTMLElement>('.month')].map((li, i) => [W * (i % 2 ? 0.16 : 0.84), li.offsetTop + li.offsetHeight * 0.45]);
       if (!pts.length) return;
-      let s = `M${W * 0.5},0 C${W * 0.5},${pts[0][1] * 0.5} ${pts[0][0]},${pts[0][1] * 0.35} ${pts[0][0]},${pts[0][1]}`;
+      const curves: number[][] = [[W * 0.5, 0, W * 0.5, pts[0][1] * 0.5, pts[0][0], pts[0][1] * 0.35, pts[0][0], pts[0][1]]];
       for (let i = 1; i < pts.length; i++) {
         const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], k = (y1 - y0) * 0.55;
-        s += ` C${x0},${y0 + k} ${x1},${y1 - k} ${x1},${y1}`;
+        curves.push([x0, y0, x0, y0 + k, x1, y1 - k, x1, y1]);
       }
       const [lx, ly] = pts[pts.length - 1];
-      s += ` C${lx},${ly + (H - ly) * 0.7} ${W * 0.5},${H - (H - ly) * 0.5} ${W * 0.5},${H}`;
-      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', s);
-      const len = p.getTotalLength(), n = Math.floor(len / 18), sway = [0, 5, 2, -5, -1];
-      setBeads(Array.from({ length: n }, (_, i) => { const a = p.getPointAtLength(((i + 0.5) / n) * len); return [a.x + sway[i % 5], a.y + sway[(i + 2) % 5] * 0.6, i % 4 === 0 ? 7 : i % 4 === 2 ? 5 : 3.6]; }));
-      setBox([W, H]); setD(s);
+      curves.push([lx, ly, lx, ly + (H - ly) * 0.7, W * 0.5, H - (H - ly) * 0.5, W * 0.5, H]);
+      const s = `M${W * 0.5},0` + curves.map((c) => ` C${c[2]},${c[3]} ${c[4]},${c[5]} ${c[6]},${c[7]}`).join('');
+      // walk the curves by hand: asking an SVG path for hundreds of points froze slower phones for a second or more
+      const sway = [0, 5, 2, -5, -1], out: [number, number, number][] = []; let px = W * 0.5, py = 0, run = 9;
+      for (const c of curves) for (let j = 1; j <= 160; j++) {
+        const t = j / 160, u = 1 - t, a = u * u * u, b = 3 * u * u * t, e = 3 * u * t * t, f = t * t * t;
+        const x = a * c[0] + b * c[2] + e * c[4] + f * c[6], y = a * c[1] + b * c[3] + e * c[5] + f * c[7];
+        run += Math.hypot(x - px, y - py); px = x; py = y;
+        if (run >= 18) { run -= 18; const i = out.length; out.push([x + sway[i % 5], y + sway[(i + 2) % 5] * 0.6, i % 4 === 0 ? 7 : i % 4 === 2 ? 5 : 3.6]); }
+      }
+      setBeads(out); setBox([W, H]); setD(s);
     };
     const ro = new ResizeObserver(measure); ro.observe(el);
     return () => ro.disconnect();
@@ -55,7 +63,9 @@ export function Journey({ c }: { c: Config }) {
     const ctx = gsap.context(() => {
       const st = { trigger: list.current, start: 'top 55%', end: 'bottom 55%', scrub: 1.4 };
       gsap.to(mer.current, { motionPath: { path: d }, ease: 'none', scrollTrigger: st, onUpdate: steer });
-      gsap.fromTo('.trail-reveal', { attr: { height: 0 } }, { attr: { height: box[1] }, ease: 'none', scrollTrigger: st });
+      // a sliding window over the finished trail: only transforms move, so nothing is repainted while scrolling
+      gsap.fromTo('.tr-win', { yPercent: -100 }, { yPercent: 0, ease: 'none', scrollTrigger: st });
+      gsap.fromTo('.tr-win > svg', { yPercent: 100 }, { yPercent: 0, ease: 'none', scrollTrigger: st });
     }, list);
     // when the guest stops scrolling she stops, floats and says hello
     let id = 0; const rest = () => { clearTimeout(id); id = window.setTimeout(() => api.current?.idle(), 1500); };
@@ -74,11 +84,10 @@ export function Journey({ c }: { c: Config }) {
             <defs>
               <radialGradient id="bead" cx=".35" cy=".3" r=".8"><stop offset="0" stopColor="#fff" /><stop offset=".45" stopColor="#ffe6ef" /><stop offset="1" stopColor="#cf8fc4" /></radialGradient>
               <radialGradient id="bub" cx=".5" cy=".5" r=".5"><stop offset=".55" stopColor="#fff" stopOpacity=".18" /><stop offset=".88" stopColor="#b49cf5" stopOpacity=".8" /><stop offset="1" stopColor="#fff" stopOpacity=".95" /></radialGradient>
-              <clipPath id="tr"><rect className="trail-reveal" x="-20" y="0" width={box[0] + 40} height={reduced ? box[1] : 0} /></clipPath>
             </defs>
             <g opacity=".5">{beads.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill="url(#bub)" />)}</g>
-            <g clipPath="url(#tr)">{beads.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? 'url(#bub)' : 'url(#bead)'} />)}</g>
           </svg>
+          <div className="tr-win"><svg viewBox={`0 0 ${box[0]} ${box[1]}`}>{beads.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? 'url(#bub)' : 'url(#bead)'} />)}</svg></div>
           <div ref={mer} className="guide"><Swimmer who="mermaid" first="dive" api={api} /></div>
         </li>
         {c.months.map((_, i) => <Month key={i} i={i} c={c} open={() => setView(shots.findIndex((s) => s.i === i))} />)}

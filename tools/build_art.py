@@ -205,7 +205,7 @@ def photos():
     water = Image.open(SRC / 'Pearl Reef Underwater Paradise.png').convert('RGBA').crop((180, 380, 760, 855)).resize((w, h), Image.LANCZOS)
     water = Image.fromarray(cv2.GaussianBlur(np.array(water), (0, 0), 12))
     layer = Image.new('RGBA', (w, h)); layer.paste(Image.fromarray(clean(p)), (0, top))
-    Image.alpha_composite(water, layer).convert('RGB').save(PHOTOS / 'baby.webp', quality=86, method=5)
+    Image.alpha_composite(water, layer).convert('RGB').resize((960, 785), Image.LANCZOS).save(PHOTOS / 'baby.webp', quality=82, method=6)
     # month order, youngest first; the optional box trims app icons and white borders
     order = ['download (62)', 'download (60)', 'download (61)', 'h', 'hj', 'download (63)', 'gd', ('hh', (4, 8, 732, 838)), 'WondersKidsFashion', ('nh', (6, 5, 730, 870))]
     for i, n in enumerate(order, 1):
@@ -219,4 +219,5 @@ if __name__ == '__main__':
         for f in [ex.submit(j) for j in (mermaids, creatures, garden, frames, shells, big, scenes, intro, photos)]: f.result()
     icon = trim(clean(load('Cute Mermaid Sticker Pose Set'))[0:300, 13:403]); im = Image.fromarray(icon); im.thumbnail((96, 96)); im.save(OUT / 'icon.webp')
     pathlib.Path('src/art-sizes.json').write_text(json.dumps({'sizes': sizes, 'holes': holes}, indent=1, sort_keys=True))
+    import phone_art; phone_art.main()
     print(len(sizes), 'sprites', sum(p.stat().st_size for p in OUT.glob('*')) // 1024, 'KB')

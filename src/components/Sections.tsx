@@ -11,7 +11,7 @@ const Val = ({ v, gap }: { v: string; gap: string }) => (v ? <>{v}</> : <span cl
 /** The name in moving mother-of-pearl. */
 const PearlName = ({ c }: P) => { const n = c.baby.name || "[Baby's Name]"; return <span className="pearl-name" data-t={n}><span>{n}</span></span>; };
 
-export function Hero({ c }: P) {
+export function Hero({ c, live }: P & { live: boolean }) {
   const e = eventInfo(c), ref = useSeen<HTMLElement>(0);
   return (
     <section id="hero" className="hero" ref={ref}>
@@ -24,13 +24,13 @@ export function Hero({ c }: P) {
       <h1><PearlName c={c} /></h1>
       <p className="turning">Our Little Mermaid<br />Is Turning ONE!</p>
       <p className="hero-date"><Val v={e.dayText} gap="Birthday Date" /></p>
-      <div className="hero-sea">
+      {live && <div className="hero-sea">
         <Roam who="mermaid" size={84} zone={[12, 17.5, 8, 2]} eager />
         <Roam who="mermaid" size={74} zone={[26, 95.5, 42, 0.5]} speed={0.85} eager />
         <Roam who="f6" size={40} zone={[80, 14, 14, 4]} speed={1.2} eager />
         <Roam who="f5" size={36} zone={[5, 70, 5, 14]} speed={1.1} eager />
         <Roam who="f8" size={32} zone={[86, 76, 8, 10]} speed={1.4} eager />
-      </div>
+      </div>}
     </section>
   );
 }

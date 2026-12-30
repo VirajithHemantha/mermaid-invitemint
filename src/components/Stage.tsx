@@ -1,14 +1,15 @@
-import { useEffect, useRef } from 'react';
-import { glowSprite, gsap, rand, reduced, ScrollTrigger } from '../motion';
+import { useEffect, useRef, useState } from 'react';
+import { art } from '../art';
+import { glowSprite, gsap, rand, reduced, ScrollTrigger, tune } from '../motion';
 import { Creature, follow, Swimmer, type Puppet } from './Art';
 import { Light } from './Light';
 
 /** One painted view. On phones it covers; on wide screens each half hugs its own edge over a soft fill. */
 export function Scene({ n, load = true }: { n: string; load?: boolean }) {
-  const url = load ? `url(/art/${n}.webp)` : undefined;
+  const url = load ? `url(${art(n)})` : undefined;
   return (
     <div className={`scene sc-${n}`} aria-hidden="true">
-      <i className="s-fill" style={{ backgroundImage: load ? `url(/art/${n}-blur.webp)` : undefined }} />
+      <i className="s-fill" style={{ backgroundImage: load ? `url(${art(`${n}-blur`)})` : undefined }} />
       <i className="s-main" style={{ backgroundImage: url }} />
       <i className="s-half s-l" style={{ backgroundImage: url }} /><i className="s-half s-r" style={{ backgroundImage: url }} />
     </div>
@@ -18,8 +19,10 @@ export function Scene({ n, load = true }: { n: string; load?: boolean }) {
 /** Which view belongs to which section. Views melt into each other while the guest travels. */
 const TRIP: [string, string][] = [['paradise', '#invitation'], ['path', '#journey'], ['cove', '#countdown'], ['garden', '#details'], ['reef', '#venue'], ['paradise', '#rsvp'], ['cove', '#footer']];
 
-export function Stage({ open }: { open: boolean }) {
-  const root = useRef<HTMLDivElement>(null);
+export function Stage({ open, live }: { open: boolean; live: boolean }) {
+  const root = useRef<HTMLDivElement>(null), [fish, setFish] = useState(false);
+  // nothing moves here while the opening covers it, and the sea life joins just after the light
+  useEffect(() => { if (!live) return; const id = setTimeout(() => setFish(true), 600); return () => clearTimeout(id); }, [live]);
 
   // Each view is a layer; the next one fades in on top of the last, so there is never a seam.
   useEffect(() => {
@@ -48,9 +51,9 @@ export function Stage({ open }: { open: boolean }) {
         <div className="layer"><Scene n="reef" /></div>
         {TRIP.map(([n], i) => <div key={i} className="layer hid"><Scene n={n} load={open} /></div>)}
       </div>
-      <Light />
-      {open && <SeaLife />}
-      <Drift />
+      {live && <Light />}
+      {fish && <SeaLife />}
+      {live && <Drift />}
     </div>
   );
 }
@@ -61,9 +64,9 @@ export function Drift({ bubbles: count = 20 }: { bubbles?: number }) {
   useEffect(() => {
     if (reduced) return;
     const cv = canvas.current!, c = cv.getContext('2d')!, glow = glowSprite(), b1 = new Image(), b2 = new Image();
-    b1.src = '/art/b1.webp'; b2.src = '/art/b2.webp';
+    b1.src = art('b1'); b2.src = art('b2');
     let W = 0, H = 0, raf = 0, last = performance.now(), sy = scrollY;
-    const size = () => { const d = Math.min(devicePixelRatio, 1.5); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); };
+    const size = () => { const d = Math.min(devicePixelRatio, tune.lite ? 1 : 1.5); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); };
     size();
     const n = Math.min(1.9, Math.max(1, W / 600));
     const motes = Array.from({ length: Math.round(22 * n) }, () => ({ x: rand(0, W), y: rand(0, H), s: rand(4, 15), v: rand(3, 11), p: rand(0, 7), z: rand(0.04, 0.2) }));
@@ -71,14 +74,15 @@ export function Drift({ bubbles: count = 20 }: { bubbles?: number }) {
     const wrap = (v: number, m: number) => ((v % m) + m) % m;
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw);
+      if (tune.lite && now - last < 30) return;
       const dt = Math.min(0.05, (now - last) / 1000), t = now / 1000, ds = scrollY - sy; last = now; sy = scrollY;
       c.clearRect(0, 0, W, H);
-      for (const m of motes) {
+      for (const m of tune.lite ? motes.slice(0, motes.length / 2) : motes) {
         m.y = wrap(m.y - m.v * dt - ds * m.z + 20, H + 40) - 20;
         c.globalAlpha = Math.max(0, 0.4 + 0.45 * Math.sin(t * 1.2 + m.p));
         c.drawImage(glow, m.x + Math.sin(t * 0.4 + m.p) * 18, m.y, m.s, m.s);
       }
-      for (const b of bubbles) {
+      for (const b of tune.lite ? bubbles.slice(0, bubbles.length / 2) : bubbles) {
         b.y -= b.v * dt + ds * b.z;
         if (b.y < -40) { b.y = H + 30; b.x = rand(0, W); } else if (b.y > H + 60) b.y = -30;
         const im = b.s > 16 ? b1 : b2; if (!im.width) continue;

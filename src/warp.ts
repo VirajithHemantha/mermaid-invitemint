@@ -2,7 +2,8 @@
  * Live body movement for flat artwork. A sprite is redrawn in thin slices, each pushed sideways by a wave
  * that grows from the head to the tail, so fins, tails, tentacles and seaweed really bend.
  */
-import { gsap, rand, reduced } from './motion';
+import { art } from './art';
+import { gsap, rand, reduced, tune } from './motion';
 
 interface Style { axis: 'x' | 'y'; head: 0 | 1; amp: number; hz: number; wave: number; stiff: number; pulse?: number }
 const S = (axis: 'x' | 'y', head: 0 | 1, amp: number, hz: number, wave: number, stiff: number, pulse = 0): Style => ({ axis, head, amp, hz, wave, stiff, pulse });
@@ -25,7 +26,7 @@ const images = new Map<string, Promise<HTMLImageElement>>();
 function load(n: string) {
   let p = images.get(n);
   if (!p) {
-    p = new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = no; i.src = `/art/${n}.webp`; });
+    p = new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = no; i.src = art(n); });
     images.set(n, p); p.catch(() => images.delete(n));
   }
   return p;
@@ -33,7 +34,7 @@ function load(n: string) {
 
 const live = new Set<Warp>();
 let ticking = false;
-function loop(time: number) { for (const w of live) if (time - w.last > 0.03) { w.last = time; w.draw(time); } }
+function loop(time: number) { for (const w of live) if (time - w.last > (tune.lite ? 0.06 : 0.03)) { w.last = time; w.draw(time); } }
 
 /** Extra room around the sprite for the movement, as a share of its cross size. */
 export const PAD = 0.16;
@@ -84,7 +85,7 @@ export class Warp {
     const w = s.width, h = s.height, px = Math.round(w * PAD), py = Math.round(h * PAD);
     c.clearRect(0, 0, this.cv.width, this.cv.height);
     if (reduced) { c.drawImage(s, px, py); return; }
-    const len = axis === 'x' ? w : h, cross = axis === 'x' ? h : w, step = Math.max(2, Math.round(len / 64)), a = amp * cross, ph = t * hz * 6.283 + this.phase;
+    const len = axis === 'x' ? w : h, cross = axis === 'x' ? h : w, step = Math.max(2, Math.round(len / (tune.lite ? 36 : 64))), a = amp * cross, ph = t * hz * 6.283 + this.phase;
     const beat = pulse ? Math.sin(ph * 0.9) : 0;
     for (let i = 0; i < len; i += step) {
       const n = Math.min(step, len - i), u = head ? 1 - i / len : i / len;
