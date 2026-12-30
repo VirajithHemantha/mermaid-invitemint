@@ -367,6 +367,10 @@ footer { position: relative; min-height: var(--svh); padding-top: clamp(90px, 15
 .foot.in .mist > * { opacity: 1; transform: none; }
 .foot-thanks { font: 700 clamp(24px, 6.700vw, 40px)/1.28 var(--tale); color: var(--plum); max-width: 720px; margin: 0 auto; text-wrap: balance; }
 .foot-name { font-size: clamp(50px, 15vw, 100px); margin-top: 8px; }
+/* sits on the sand, clear of the music button */
+.credit { position: relative; z-index: 3; width: fit-content; max-width: min(calc(100% - 160px), 620px); margin: 0 auto; translate: 0 calc(-1 * max(14px, env(safe-area-inset-bottom))); padding: 9px 18px; border-radius: 22px; background: #fff7efe0; box-shadow: 0 0 0 1px #e7c58b99, 0 4px 12px #6a3f9326; font-size: 13px; line-height: 1.45; letter-spacing: .02em; color: var(--plum); text-wrap: balance; }
+.credit a { display: inline-block; padding: 4px 2px; margin: -4px 0; font-weight: 700; color: var(--rose); text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.credit a:hover, .credit a:focus-visible { color: var(--plum); text-decoration-color: currentColor; }
 .foot-love { font: 700 clamp(25px, 7vw, 38px)/1.2 var(--script); color: var(--rose); }
 .sleep { position: relative; width: min(98vw, 640px); margin: 64px auto 0; }
 .sleep-art { position: relative; width: 100%; animation: dream 7s ease-in-out infinite; transform-origin: 50% 100%; }

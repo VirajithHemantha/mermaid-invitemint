@@ -220,6 +220,7 @@ export function Footer({ c }: P) {
         <Float n="j2" size="clamp(48px, 13vw, 88px)" slow={11} rise={24} style={{ right: '5%', top: '44%' }} />
         <Crab n="crab2" size={64} from={4} to={78} bottom="6px" />
       </div>
+      <p className="credit">Want a beautiful wedding website like this? Create yours with <a href="https://wa.me/94707819074" target="_blank" rel="noopener noreferrer">invitemint</a></p>
     </footer>
   );
 }
